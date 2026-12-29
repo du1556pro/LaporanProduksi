@@ -74,13 +74,6 @@
             border: 1px solid rgba(186, 230, 253, 0.85);
             box-shadow: 0 10px 25px -5px rgba(14, 165, 233, 0.14), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
         }
-        .glass-card {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.75);
-            box-shadow: 0 10px 25px -5px rgba(148, 163, 184, 0.22), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
-        }
         .fade-in {
             animation: fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
@@ -443,6 +436,23 @@
             <form id="login-form" onsubmit="handleLoginSubmit(event)" class="p-6 space-y-4">
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Username</label>
+                    <input type="text" id="login-username" required placeholder="admin" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+                    <input type="password" id="login-password" required placeholder="••••••" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <p id="login-error" class="hidden text-xs font-semibold text-rose-600">Username atau password salah.</p>
+                <button type="submit" class="w-full py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-sm font-semibold rounded-2xl shadow-md transition">Masuk</button>
+            </form>
+            <div id="logged-in-panel" class="hidden p-6 space-y-4 text-center">
+                <p class="text-sm font-semibold text-emerald-700">Anda masuk sebagai Admin.</p>
+                <button type="button" onclick="openManageCategoriesModal()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-2xl transition">Kelola Jenis Dokumentasi</button>
+                <button type="button" onclick="handleLogout()" class="w-full py-2.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white text-sm font-semibold rounded-2xl transition">Logout</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Pengaturan Koneksi Spreadsheet -->
     <div id="sheet-config-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
         <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/70 w-full max-w-lg overflow-hidden fade-in">
@@ -2004,7 +2014,20 @@
 
         // Pindahkan foto/dokumentasi ke kategori lain (bisa dari dropdown atau drag & drop)
         async function moveDocumentCategory(id, targetCategory = null) {
-            const doc = documents.find(d => d.id === id);
+            const doc = documents.find(d => String(d.id) === String(id));
+            if (!doc) return;
+
+            const moveSelect = document.getElementById('detail-move-category');
+            const newCategory = (targetCategory || (moveSelect ? moveSelect.value : '') || '').trim();
+            const oldCategory = doc.category;
+
+            if (!newCategory || newCategory === oldCategory) {
+                closeDetailModal();
+                return;
+            }
+
+            doc.category = newCategory;
+
             if (isFirebaseEnabled()) {
                 try {
                     await fetch(firebaseUrl(`${FIREBASE_DOCS_PATH}/${encodeURIComponent(id)}`), {
